@@ -1,32 +1,90 @@
 import { useEffect } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Rect, Text as SvgText } from 'react-native-svg';
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
+import Svg, { Circle, Ellipse, G, Path, Rect, Text as SvgText } from 'react-native-svg';
+import {
+  createAnimatedComponent,
+  useAnimatedProps,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { theme } from '@/theme';
 
-// The jar is separate so its simple coin illustration and staggered motion stay together.
+const AnimatedG = createAnimatedComponent(G);
+
+// The jar is drawn in layers; each coin is its own animated SVG group.
 export function CoinJar() {
-  const coins = Array.from({ length: 9 }, (_, i) => ({ x: [38, 68, 98][i % 3], y: [113, 113, 113, 137, 137, 137, 161, 161, 161][i] }));
-  return <View accessible accessibilityLabel="Glass coin jar with nine gold coins" style={styles.wrap}>
-    <Svg width={132} height={190} viewBox="0 0 132 190">
-      <Rect x="26" y="24" width="80" height="15" rx="7" fill={theme.colors.peach} stroke={theme.colors.cocoa} strokeWidth="4" />
-      <Rect x="31" y="34" width="70" height="145" rx="20" fill={theme.colors.white} fillOpacity="0.62" stroke={theme.colors.cocoa} strokeWidth="4" />
-      {coins.map((coin, i) => <Coin key={i} x={coin.x} y={coin.y} delay={(8 - i) * 60} />)}
-    </Svg>
-  </View>;
+  return (
+    <View accessible accessibilityLabel="Glass coin jar with stacked gold coins" style={styles.wrap}>
+      <Svg width={132} height={158} viewBox="0 0 200 240">
+        <Path d="M56 44 H144 C170 52 178 70 178 96 V206 C178 224 166 232 148 232 H52 C34 232 22 224 22 206 V96 C22 70 30 52 56 44 Z" fill={theme.colors.white} fillOpacity={0.6} stroke={theme.colors.cocoa} strokeWidth={4} strokeLinejoin="round" />
+        <Rect x={52} y={28} width={96} height={18} rx={6} fill={theme.colors.white} fillOpacity={0.85} stroke={theme.colors.cocoa} strokeWidth={4} />
+        <Rect x={44} y={6} width={112} height={26} rx={9} fill={theme.colors.peach} stroke={theme.colors.cocoa} strokeWidth={4} />
+        {[62, 80, 98, 116, 134].map((x) => <Path key={x} d={`M${x} 14 V24`} stroke={theme.colors.cocoa} strokeOpacity={0.35} strokeWidth={3} strokeLinecap="round" />)}
+
+        <CoinStack cx={58} count={4} delayBase={0} />
+        <CoinStack cx={142} count={3} delayBase={4} />
+        <CoinStack cx={100} count={6} delayBase={7} />
+
+        <AnimatedCoin cx={118} cy={158} r={16} labelSize={15} bob={false} />
+        <AnimatedCoin cx={94} cy={92} r={15} labelSize={14} bob />
+        <Path d="M94 58 V70 M82 62 V72 M106 62 V72" stroke={theme.colors.cocoa} strokeWidth={3} strokeLinecap="round" />
+        <Path d="M38 96 V150" stroke={theme.colors.white} strokeWidth={7} strokeLinecap="round" />
+        <Path d="M38 164 V172" stroke={theme.colors.white} strokeWidth={7} strokeLinecap="round" />
+      </Svg>
+    </View>
+  );
 }
-function Coin({ x, y, delay }: { x: number; y: number; delay: number }) {
-  const offset = useSharedValue(-190);
+
+// A stack is a row of coins with the top coin marked by a small inset ring.
+function CoinStack({ cx, count, delayBase }: { cx: number; count: number; delayBase: number }) {
+  return <G>{Array.from({ length: count }, (_, k) => <Coin key={k} cx={cx} cy={218 - 8 * k} top={k === count - 1} delay={(delayBase + k) * 60} />)}</G>;
+}
+
+function Coin({ cx, cy, top, delay }: { cx: number; cy: number; top: boolean; delay: number }) {
+  const drop = useSharedValue(-120);
+  const opacity = useSharedValue(0);
   useEffect(() => {
-    let active = true;
+    let current = true;
     AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
-      if (active) offset.value = reduce ? 0 : withDelay(delay, withSpring(0, { damping: 11, stiffness: 150, mass: 0.8 }));
+      if (!current) return;
+      if (reduce) { drop.value = 0; opacity.value = 1; }
+      else {
+        drop.value = withDelay(delay, withSpring(0, { damping: 12, stiffness: 150 }));
+        opacity.value = withDelay(delay, withTiming(1, { duration: 180 }));
+      }
     });
-    return () => { active = false; };
-  }, [delay, offset]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: offset.value }] }));
-  return <Animated.View style={[styles.coin, { left: x - 10, top: y - 10 }, style]}>
-    <Svg width={23} height={23}><Circle cx="11.5" cy="11.5" r="9" fill={theme.colors.gold} stroke={theme.colors.cocoa} strokeWidth="3" />{delay % 120 === 0 && <SvgText x="11.5" y="15" textAnchor="middle" fontSize="10" fontWeight="bold" fill={theme.colors.cocoa}>₹</SvgText>}</Svg>
-  </Animated.View>;
+    return () => { current = false; };
+  }, [delay, drop, opacity]);
+  const animatedProps = useAnimatedProps(() => ({ transform: `translate(0 ${drop.value})`, opacity: opacity.value }));
+  return <AnimatedG animatedProps={animatedProps}>
+    <Rect x={cx - 21} y={cy} width={42} height={7} fill={theme.colors.darkGold} stroke={theme.colors.cocoa} strokeWidth={2.5} />
+    <Ellipse cx={cx} cy={cy} rx={21} ry={7} fill={theme.colors.gold} stroke={theme.colors.cocoa} strokeWidth={2.5} />
+    {top && <Ellipse cx={cx} cy={cy} rx={13} ry={4} fill="none" stroke={theme.colors.darkGold} strokeWidth={2} />}
+  </AnimatedG>;
 }
-const styles = StyleSheet.create({ wrap: { width: 132, height: 190 }, coin: { position: 'absolute', width: 23, height: 23 } });
+
+function AnimatedCoin({ cx, cy, r, labelSize, bob }: { cx: number; cy: number; r: number; labelSize: number; bob: boolean }) {
+  const y = useSharedValue(0);
+  const opacity = useSharedValue(0);
+  useEffect(() => {
+    let current = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+      if (!current) return;
+      opacity.value = 1;
+      if (bob && !reduce) y.value = withRepeat(withSequence(withTiming(-6, { duration: 600 }), withTiming(0, { duration: 600 })), -1, true);
+    });
+    return () => { current = false; };
+  }, [bob, opacity, y]);
+  const animatedProps = useAnimatedProps(() => ({ transform: `translate(0 ${y.value})`, opacity: opacity.value }));
+  return <AnimatedG animatedProps={animatedProps}>
+    <Circle cx={cx} cy={cy} r={r} fill={theme.colors.gold} stroke={theme.colors.cocoa} strokeWidth={3} />
+    <Circle cx={cx} cy={cy} r={10} fill="none" stroke={theme.colors.darkGold} strokeWidth={2} />
+    <SvgText x={cx} y={cy + labelSize * 0.34} textAnchor="middle" fontFamily={theme.fonts.display} fontSize={labelSize} fill={theme.colors.cocoa}>₹</SvgText>
+  </AnimatedG>;
+}
+
+const styles = StyleSheet.create({ wrap: { width: 132, height: 158 } });

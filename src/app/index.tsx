@@ -28,5 +28,5 @@ const styles = StyleSheet.create({
   header: { height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, wordmark: { color: theme.colors.cocoa, fontFamily: theme.fonts.display, fontSize: 28 },
   streak: { backgroundColor: theme.colors.mint, borderRadius: theme.radius.round, paddingHorizontal: 13, paddingVertical: 7 }, streakText: { color: theme.colors.cocoa, fontFamily: theme.fonts.body, fontSize: 13 },
   jarCard: { minHeight: 210, backgroundColor: theme.colors.card, borderRadius: theme.radius.card, paddingHorizontal: 12, paddingVertical: 10, flexDirection: 'row', alignItems: 'center' }, jarCopy: { flex: 1, paddingLeft: 4 }, jarLabel: { color: theme.colors.muted, fontFamily: theme.fonts.body, fontSize: 13 }, jarAmount: { color: theme.colors.cocoa, fontFamily: theme.fonts.display, fontSize: 30, lineHeight: 36 }, jarSub: { color: theme.colors.muted, fontFamily: theme.fonts.bodyBold, fontSize: 11 }, left: { color: theme.colors.cocoa, fontFamily: theme.fonts.body, fontSize: 11 },
-  heading: { color: theme.colors.cocoa, fontFamily: theme.fonts.display, fontSize: 24, marginBottom: -10 }, expenses: { gap: 10 },
+  heading: { color: theme.colors.cocoa, fontFamily: theme.fonts.displaySoft, fontSize: 24, marginBottom: -10 }, expenses: { gap: 10 },
 });
