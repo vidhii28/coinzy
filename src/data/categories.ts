@@ -12,10 +12,10 @@ export const categories = [
 ];
 
 export const quickAddCategories: Record<string, string> = {
-  Chai: 'Food',
+  Coffee: 'Food',
   Lunch: 'Food',
   Auto: 'Transport',
   Snack: 'Food',
 };
 
-export const quickAdds = ['Chai', 'Lunch', 'Auto', 'Snack'];
+export const quickAdds = ['Coffee', 'Lunch', 'Auto', 'Snack'];
