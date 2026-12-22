@@ -16,7 +16,11 @@ import { theme } from '@/theme';
 const AnimatedG = createAnimatedComponent(G);
 
 // The jar is drawn in layers; each coin is its own animated SVG group.
-export function CoinJar() {
+export function CoinJar({ coinCount }: { coinCount: number }) {
+  const middleCount = Math.floor(coinCount / 3) + 1;
+  const outsideCoins = Math.max(0, coinCount - middleCount);
+  const leftCount = Math.ceil(outsideCoins / 2);
+  const rightCount = outsideCoins - leftCount;
   return (
     <View accessible accessibilityLabel="Glass coin jar with stacked gold coins" style={styles.wrap}>
       <Svg width={132} height={158} viewBox="0 0 200 240">
@@ -25,9 +29,9 @@ export function CoinJar() {
         <Rect x={44} y={6} width={112} height={26} rx={9} fill={theme.colors.peach} stroke={theme.colors.cocoa} strokeWidth={4} />
         {[62, 80, 98, 116, 134].map((x) => <Path key={x} d={`M${x} 14 V24`} stroke={theme.colors.cocoa} strokeOpacity={0.35} strokeWidth={3} strokeLinecap="round" />)}
 
-        <CoinStack cx={58} count={4} delayBase={0} />
-        <CoinStack cx={142} count={3} delayBase={4} />
-        <CoinStack cx={100} count={6} delayBase={7} />
+        <CoinStack cx={58} count={leftCount} stackIndex={0} />
+        <CoinStack cx={142} count={rightCount} stackIndex={2} />
+        <CoinStack cx={100} count={middleCount} stackIndex={1} />
 
         <AnimatedCoin cx={118} cy={158} r={16} labelSize={15} bob={false} />
         <AnimatedCoin cx={94} cy={92} r={15} labelSize={14} bob />
@@ -40,8 +44,8 @@ export function CoinJar() {
 }
 
 // A stack is a row of coins with the top coin marked by a small inset ring.
-function CoinStack({ cx, count, delayBase }: { cx: number; count: number; delayBase: number }) {
-  return <G>{Array.from({ length: count }, (_, k) => <Coin key={k} cx={cx} cy={218 - 8 * k} top={k === count - 1} delay={(delayBase + k) * 60} />)}</G>;
+function CoinStack({ cx, count, stackIndex }: { cx: number; count: number; stackIndex: number }) {
+  return <G>{Array.from({ length: count }, (_, k) => <Coin key={k} cx={cx} cy={218 - 8 * k} top={k === count - 1} delay={(k * 3 + stackIndex) * 60} />)}</G>;
 }
 
 function Coin({ cx, cy, top, delay }: { cx: number; cy: number; top: boolean; delay: number }) {
