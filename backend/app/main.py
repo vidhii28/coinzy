@@ -1,7 +1,5 @@
 """FastAPI entry point for the first Coinzy backend skeleton."""
 
-from contextlib import asynccontextmanager
-
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
@@ -11,14 +9,7 @@ from app import models  # noqa: F401 - importing registers every model with Base
 from app.database import Base, engine, get_db
 
 
-@asynccontextmanager
-async def lifespan(_app: FastAPI):
-    # This keeps local setup simple. Real projects use Alembic migrations, which we add later.
-    Base.metadata.create_all(bind=engine)
-    yield
-
-
-app = FastAPI(title="Coinzy API", lifespan=lifespan)
+app = FastAPI(title="Coinzy API")
 
 # Allow every origin during development; production should list the app's real origins.
 app.add_middleware(
@@ -27,6 +18,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.on_event("startup")
+def create_database_tables() -> None:
+    """Create missing tables after the application has been initialized."""
+    table_names = ", ".join(Base.metadata.tables.keys())
+    print(f"SQLAlchemy tables to create/check: {table_names}")
+    # This keeps local setup simple. Real projects use Alembic migrations, which we add later.
+    Base.metadata.create_all(bind=engine)
 
 
 @app.get("/health")
