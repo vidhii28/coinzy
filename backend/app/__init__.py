@@ -1,0 +1,1 @@
+"""Coinzy backend application package."""
