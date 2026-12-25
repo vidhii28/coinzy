@@ -7,9 +7,13 @@ from sqlalchemy.orm import Session
 
 from app import models  # noqa: F401 - importing registers every model with Base.metadata.
 from app.database import Base, engine, get_db
+from app.routes.categories import router as categories_router
+from app.routes.expenses import router as expenses_router
 
 
 app = FastAPI(title="Coinzy API")
+app.include_router(categories_router)
+app.include_router(expenses_router)
 
 # Allow every origin during development; production should list the app's real origins.
 app.add_middleware(
